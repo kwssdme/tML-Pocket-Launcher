@@ -2,6 +2,11 @@
 
 ## Tools
 
+Run the one-click setup first: `setup-environment.cmd` on Windows, or
+`bash scripts/setup-environment.sh` on Linux/macOS (see [setup-linux.md](setup-linux.md)).
+Non-Windows hosts additionally need PowerShell 7 (`pwsh`), since Gradle and CMake
+invoke the repository's `.ps1` scripts.
+
 - .NET SDK 10 (see `global.json`)
 - JDK 21
 - Android SDK Platform 37 and NDK 30.0.14904198 rc1

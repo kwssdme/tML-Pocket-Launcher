@@ -122,7 +122,7 @@ find_jdk() {
         candidates+=("$(/usr/libexec/java_home -v 21 2>/dev/null || true)")
     fi
     local cand version
-    for cand in "${candidates[@]}"; do
+    for cand in ${candidates[@]+"${candidates[@]}"}; do
         [[ -z "$cand" || ! -x "$cand/bin/java" ]] && continue
         version="$("$cand/bin/java" -version 2>&1 | head -n1)"
         if [[ "$version" =~ \"21\. ]]; then
@@ -366,6 +366,6 @@ if [[ ${#PROBLEMS[@]} -eq 0 ]]; then
     printf '%s  cd android && ./gradlew :app:assembleDebug --console=plain%s\n' "$C_OK" "$C_END"
 else
     printf '%sSetup finished with issues:%s\n' "$C_WARN" "$C_END"
-    for problem in "${PROBLEMS[@]}"; do printf '  - %s\n' "$problem"; done
+    for problem in ${PROBLEMS[@]+"${PROBLEMS[@]}"}; do printf '  - %s\n' "$problem"; done
     exit 1
 fi
