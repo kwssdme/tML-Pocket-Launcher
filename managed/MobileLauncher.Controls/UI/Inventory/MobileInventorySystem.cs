@@ -86,10 +86,11 @@ public partial class MobileInventorySystem : MobileSystem
 
 	public override void Load()
 	{
-		if (!Main.dedServ) On_Main.DoDraw_UpdateCameraPosition += UpdateInventoryCamera;
-		if (!Main.dedServ) On_Main.DrawInventory += DrawInventory;
-		if (!Main.dedServ) IL_Main.DrawInterface_38_MouseCarriedObject += FilterTouchCarriedIcon;
-		if (!Main.dedServ) On_Main.CanPauseGame += CanPauseInventoryUse;
+		// DISABLED: Do not replace the game's inventory UI.
+		// if (!Main.dedServ) On_Main.DoDraw_UpdateCameraPosition += UpdateInventoryCamera;
+		// if (!Main.dedServ) On_Main.DrawInventory += DrawInventory;
+		// if (!Main.dedServ) IL_Main.DrawInterface_38_MouseCarriedObject += FilterTouchCarriedIcon;
+		// if (!Main.dedServ) On_Main.CanPauseGame += CanPauseInventoryUse;
 	}
 	public override void Unload()
 	{
@@ -100,11 +101,13 @@ public partial class MobileInventorySystem : MobileSystem
 		UnloadTrashHooks();
 		EndEditorInventory();
 		RestoreInventoryCamera();
-		if (!Main.dedServ) On_Main.DoDraw_UpdateCameraPosition -= UpdateInventoryCamera;
+		// DISABLED: Do not replace the game's inventory UI.
+		// if (!Main.dedServ) On_Main.DoDraw_UpdateCameraPosition -= UpdateInventoryCamera;
 		inventoryCamera.Reset();
-		if (!Main.dedServ) On_Main.DrawInventory -= DrawInventory;
-		if (!Main.dedServ) IL_Main.DrawInterface_38_MouseCarriedObject -= FilterTouchCarriedIcon;
-		if (!Main.dedServ) On_Main.CanPauseGame -= CanPauseInventoryUse;
+		// if (!Main.dedServ) On_Main.DrawInventory -= DrawInventory;
+		// DISABLED: Do not replace the game's inventory UI.
+		// if (!Main.dedServ) IL_Main.DrawInterface_38_MouseCarriedObject -= FilterTouchCarriedIcon;
+		// if (!Main.dedServ) On_Main.CanPauseGame -= CanPauseInventoryUse;
 		textures.Clear();
 		recipeDetailsClip.Dispose();
 	}

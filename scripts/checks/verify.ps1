@@ -19,7 +19,9 @@ try {
         try {
             $tasks = @('--console=plain')
             $tasks += if ($Assemble) { ':app:assembleDebug' } else { ':app:compileDebugKotlin' }
-            & .\gradlew.bat @tasks
+            # Only Windows has the batch wrapper; elsewhere run the shell script.
+            if ($env:OS -eq 'Windows_NT') { & .\gradlew.bat @tasks }
+            else { & sh ./gradlew @tasks }
             if ($LASTEXITCODE -ne 0) { throw 'Android checks failed' }
         } finally { Pop-Location }
     }

@@ -56,15 +56,17 @@ public class MobileSelectionSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		On_UserInterface.Draw += DrawNative;
-		On_UserInterface.Update += UpdateNative;
-		On_Main.DrawMenu += DrawMenu;
+		// DISABLED: Do not replace the game's selection UI (character/world select).
+		// if (Main.dedServ) return;
+		// On_UserInterface.Draw += DrawNative;
+		// On_UserInterface.Update += UpdateNative;
+		// On_Main.DrawMenu += DrawMenu;
 	}
 	public override void Unload()
 	{
-		if (Main.dedServ) return;
-		On_UserInterface.Draw -= DrawNative; On_UserInterface.Update -= UpdateNative; On_Main.DrawMenu -= DrawMenu;
+		// DISABLED: Do not replace the game's selection UI.
+		// if (Main.dedServ) return;
+		// On_UserInterface.Draw -= DrawNative; On_UserInterface.Update -= UpdateNative; On_Main.DrawMenu -= DrawMenu;
 		clip.Dispose(); previews.Clear(); textures.Clear(); methods.Clear();
 	}
 	private void DrawNative(On_UserInterface.orig_Draw orig, UserInterface self, SpriteBatch sb, GameTime time)

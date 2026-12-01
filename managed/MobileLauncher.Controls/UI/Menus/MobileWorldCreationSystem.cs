@@ -31,8 +31,8 @@ public sealed class MobileWorldCreationSystem : MobileSystem
 	private bool Active => UiTextureAssets.Available && Available && !Main.dedServ && Main.gameMenu && Main.menuMode == 888 && Main.MenuUI?.CurrentState is UIWorldCreation && MobileJoystickConfig.Instance?.EnableMobileControls == true && !PlayerInput.UsingGamepadUI;
 	private static string T(string key) => MobileSettingsCatalog.Text(key);
 
-	public override void Load() { if (!Main.dedServ) { On_UserInterface.Draw += DrawNative; On_UserInterface.Update += UpdateNative; On_Main.DrawMenu += DrawMenu; } }
-	public override void Unload() { if (Main.dedServ) return; FinishInput(false); On_UserInterface.Draw -= DrawNative; On_UserInterface.Update -= UpdateNative; On_Main.DrawMenu -= DrawMenu; }
+	public override void Load() { /* DISABLED: Do not replace the game's world creation UI. */ }
+	public override void Unload() { if (Main.dedServ) return; FinishInput(false); /* DISABLED */ }
 	private void DrawNative(On_UserInterface.orig_Draw orig, UserInterface self, SpriteBatch sb, GameTime time) { if (self != Main.MenuUI || !Active) orig(self, sb, time); }
 	private void UpdateNative(On_UserInterface.orig_Update orig, UserInterface self, GameTime time) { if (self != Main.MenuUI || !Active) orig(self, time); else self.CurrentState.Update(time); }
 	private Rectangle R(float x, float y, float w, float h) => new((int)(ox + x * scale), (int)(oy + y * scale), Math.Max(1, (int)(w * scale)), Math.Max(1, (int)(h * scale)));

@@ -57,7 +57,7 @@ public class MobileJoystickConfig
 	public bool EnableMobileControls { get; set; } = true;
 
 	[JsonIgnore]
-	public bool UseMobileInventory { get; set; } = true;
+	public bool UseMobileInventory { get; set; } = false;
 
 	public bool EnableTouchInput { get; set; } = true;
 
@@ -136,8 +136,10 @@ public class MobileJoystickConfig
 		AimReticleSize = Math.Clamp(AimReticleSize, 12f, 80f);
 		AimCrosshairSize = Math.Clamp(AimCrosshairSize, 12f, 80f);
 		EnableMobileControls = true;
-		UseMobileInventory = true;
+		UseMobileInventory = false;
 		UseMobileMinimap = true;
+		// Default to trackpad mode so the mouse cursor is visible.
+		if (!ShowMouseCursor) { ShowMouseCursor = true; }
 		if (ControlScale > 1.8f) {
 			ControlScale = 1.8f;
 		}

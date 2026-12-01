@@ -17,17 +17,19 @@ public class MobileTitleSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		IL_Main.DrawMenu += PatchTitle;
-		On_Main.DrawMenu += DrawMenu;
+		// DISABLED: Do not replace the game's title screen UI.
+		// if (Main.dedServ) return;
+		// IL_Main.DrawMenu += PatchTitle;
+		// On_Main.DrawMenu += DrawMenu;
 	}
 
 	public override void Unload()
 	{
-		if (Main.dedServ) return;
+		// DISABLED: Do not replace the game's title screen UI.
+		// if (Main.dedServ) return;
 		MobileTitleEditor.Unload();
-		IL_Main.DrawMenu -= PatchTitle;
-		On_Main.DrawMenu -= DrawMenu;
+		// IL_Main.DrawMenu -= PatchTitle;
+		// On_Main.DrawMenu -= DrawMenu;
 	}
 
 	private void PatchTitle(ILContext il)

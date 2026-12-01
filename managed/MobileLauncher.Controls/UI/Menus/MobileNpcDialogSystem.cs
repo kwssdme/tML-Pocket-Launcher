@@ -31,16 +31,18 @@ internal sealed class MobileNpcDialogSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		On_Main.GUIChatDrawInner += DrawDialog;
-		On_Main.DrawNPCChatButtons += NativeButtons;
+		// DISABLED: Do not replace the game's NPC dialog UI.
+		// if (Main.dedServ) return;
+		// On_Main.GUIChatDrawInner += DrawDialog;
+		// On_Main.DrawNPCChatButtons += NativeButtons;
 	}
 	public override void Unload()
 	{
-		if (!Main.dedServ) {
-			On_Main.GUIChatDrawInner -= DrawDialog;
-			On_Main.DrawNPCChatButtons -= NativeButtons;
-		}
+		// DISABLED: Do not replace the game's NPC dialog UI.
+		// if (!Main.dedServ) {
+		// 	On_Main.GUIChatDrawInner -= DrawDialog;
+		// 	On_Main.DrawNPCChatButtons -= NativeButtons;
+		// }
 		raster.Dispose();
 	}
 

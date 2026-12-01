@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input.Touch;
+using Terraria.GameInput;
 
 namespace MobileJoystick;
 
@@ -12,7 +13,19 @@ internal sealed class MobileRadialControl
 	public MobileControlButton Button { get; private set; }
 	public MobileControlAction? Selection { get; private set; }
 	public int SelectedSlot { get; private set; } = -1;
-	public float OuterRadius => Button.Radius * (Button.Action == MobileControlAction.QuickPotions ? 2.7f : 2.8f);
+	// The wheel radius grows from the pressed button outward, but stays bounded so
+	// a large ControlScale does not blow it up beyond the screen. The previous
+	// fixed 2.8x multiplier produced a wheel almost three times the button size.
+	public float OuterRadius {
+		get {
+			float baseRadius = Button.Radius;
+			float multiplier = Button.Action == MobileControlAction.QuickPotions ? 1.55f : 1.6f;
+			float wanted = baseRadius * multiplier;
+			// Never exceed a fixed fraction of the shorter screen edge.
+			float limit = System.Math.Min(PlayerInput.RealScreenWidth, PlayerInput.RealScreenHeight) * .22f;
+			return System.Math.Max(baseRadius * 1.15f, System.Math.Min(wanted, limit));
+		}
+	}
 
 	public void Begin(MobileControlButton button, MobileTouchContact contact)
 	{

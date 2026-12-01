@@ -18,10 +18,11 @@ internal sealed class MobileNativeInventorySlots : MobileSystem
 
     public override void Load()
     {
-        if (Main.dedServ) return;
-        var draw = typeof(ItemSlot).GetMethod(nameof(ItemSlot.Draw), new[] { typeof(SpriteBatch), typeof(Item[]), typeof(int), typeof(int), typeof(Vector2), typeof(Color) });
-        slotHook = new Hook(draw, (Action<DrawSlot, SpriteBatch, Item[], int, int, Vector2, Color>)RecordSlot);
-        On_Main.DrawInventory += RecordInventory;
+        // DISABLED: Do not record native inventory slots for touch.
+        // if (Main.dedServ) return;
+        // var draw = typeof(ItemSlot).GetMethod(nameof(ItemSlot.Draw), new[] { typeof(SpriteBatch), typeof(Item[]), typeof(int), typeof(int), typeof(Vector2), typeof(Color) });
+        // slotHook = new Hook(draw, (Action<DrawSlot, SpriteBatch, Item[], int, int, Vector2, Color>)RecordSlot);
+        // On_Main.DrawInventory += RecordInventory;
     }
 
     public override void Unload()

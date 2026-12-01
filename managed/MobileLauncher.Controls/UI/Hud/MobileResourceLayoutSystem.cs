@@ -19,19 +19,20 @@ public class MobileResourceLayoutSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) {
-			return;
-		}
-		On_FancyClassicPlayerResourcesDisplaySet.DrawLifeBar += DrawFancyLife;
-		On_FancyClassicPlayerResourcesDisplaySet.DrawManaBar += DrawFancyMana;
-		On_ClassicPlayerResourcesDisplaySet.DrawLife += DrawClassicLife;
-		On_ClassicPlayerResourcesDisplaySet.DrawMana += DrawClassicMana;
-		On_ClassicPlayerResourcesDisplaySet.TryToHover += HoverClassic;
-		IL_HorizontalBarsPlayerResourcesDisplaySet.Draw += FindHorizontalBars;
-		On_HorizontalBarsPlayerResourcesDisplaySet.Draw += DrawBars;
-		On_Main.DrawInterface_Resources_Buffs += DrawHudBuffs;
-		On_Main.DrawInterface_28_InfoAccs += DrawInfoAccs;
-		On_Main.DrawBuffIcon += DrawBuffIcon;
+		// DISABLED: Do not replace the game's HUD resource layout.
+		// if (Main.dedServ) {
+		// 	return;
+		// }
+		// On_FancyClassicPlayerResourcesDisplaySet.DrawLifeBar += DrawFancyLife;
+		// On_FancyClassicPlayerResourcesDisplaySet.DrawManaBar += DrawFancyMana;
+		// On_ClassicPlayerResourcesDisplaySet.DrawLife += DrawClassicLife;
+		// On_ClassicPlayerResourcesDisplaySet.DrawMana += DrawClassicMana;
+		// On_ClassicPlayerResourcesDisplaySet.TryToHover += HoverClassic;
+		// IL_HorizontalBarsPlayerResourcesDisplaySet.Draw += FindHorizontalBars;
+		// On_HorizontalBarsPlayerResourcesDisplaySet.Draw += DrawBars;
+		// On_Main.DrawInterface_Resources_Buffs += DrawHudBuffs;
+		// On_Main.DrawInterface_28_InfoAccs += DrawInfoAccs;
+		// On_Main.DrawBuffIcon += DrawBuffIcon;
 	}
 
 	public override void Unload()

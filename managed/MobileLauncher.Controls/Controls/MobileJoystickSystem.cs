@@ -64,6 +64,14 @@ public partial class MobileJoystickSystem : MobileSystem
 	public override void PostUpdateInput()
 	{
 		if (!Main.hasFocus) MobileTouchInput.Reset();
+		MobileSettingsOverlay.Update();
+		// While the mobile settings panel is up, gameplay must not react to the
+		// same touch. Sticks, buttons and world use are all suppressed here.
+		if (MobileSettingsOverlay.IsOpen) {
+			MobileJoystickInput.Reset();
+			MobileWorldInteraction.UpdateInput();
+			return;
+		}
 		MobileJoystickInput.Update();
 		if (MobileInventorySystem.Enabled)
 			MobileControlsSession.Get<MobileInventorySystem>().ReadPointer();
@@ -141,19 +149,20 @@ public partial class MobileJoystickSystem : MobileSystem
 	{
 		if (HideNativeCursor) foreach (var layer in layers)
 			if (layer.Name == "Vanilla: Cursor") layer.Active = false;
-		MobileJoystickConfig config = MobileJoystickConfig.Instance;
-		if (config != null && config.EnableMobileControls && (!Main.playerInventory || MobileMenuSystem.DrawingEditorHud) && !Main.gameMenu) {
-			int hotbarIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Hotbar"));
-			if (hotbarIndex != -1) {
-				layers[hotbarIndex] = new LegacyGameInterfaceLayer(
-					"MobileJoystick: Mobile Hotbar",
-					() => {
-						DrawMobileHotbar();
-						return true;
-					},
-					InterfaceScaleType.None);
-			}
-		}
+		// DISABLED: Do not replace the vanilla hotbar with the mobile version.
+		// MobileJoystickConfig config = MobileJoystickConfig.Instance;
+		// if (config != null && config.EnableMobileControls && (!Main.playerInventory || MobileMenuSystem.DrawingEditorHud) && !Main.gameMenu) {
+		// 	int hotbarIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Hotbar"));
+		// 	if (hotbarIndex != -1) {
+		// 		layers[hotbarIndex] = new LegacyGameInterfaceLayer(
+		// 			"MobileJoystick: Mobile Hotbar",
+		// 			() => {
+		// 				DrawMobileHotbar();
+		// 				return true;
+		// 			},
+		// 			InterfaceScaleType.None);
+		// 	}
+		// }
 
 		int mouseTextIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Mouse Text"));
 		// Some UI mods replace the vanilla tooltip layer. Keep the controls in
@@ -165,6 +174,15 @@ public partial class MobileJoystickSystem : MobileSystem
 			() => {
 				if (!ShowInventoryControls) DrawControls();
 				MobilePerformanceHud.Draw(Main.spriteBatch);
+				return true;
+			},
+			InterfaceScaleType.None));
+
+		// The mobile settings panel draws above the controls so it can dim them.
+		layers.Add(new LegacyGameInterfaceLayer(
+			"MobileJoystick: Mobile Settings Overlay",
+			() => {
+				if (MobileSettingsOverlay.IsOpen) MobileSettingsOverlay.DrawOverlay();
 				return true;
 			},
 			InterfaceScaleType.None));
@@ -182,7 +200,11 @@ public partial class MobileJoystickSystem : MobileSystem
 
 		SpriteBatch spriteBatch = Main.spriteBatch;
 		BeginSmoothControls(spriteBatch);
-		MobileControlLayout layout = editingHud ? MobileJoystickLayout.CreateControlsLayout(config, Main.screenWidth, Main.screenHeight) : MobileJoystickInput.Layout;
+		// The editor preview must use the same physical-pixel dimensions as the
+		// running layout, or buttons appear at a different size while editing.
+		MobileControlLayout layout = editingHud
+			? MobileJoystickLayout.CreateControlsLayout(config, PlayerInput.RealScreenWidth, PlayerInput.RealScreenHeight)
+			: MobileJoystickInput.Layout;
 		if (inventoryOverlay && (!MobileJoystickInput.EnabledThisFrame || layout.Buttons == null))
 			layout = MobileJoystickInput.CreateLayout(config);
 		Color color = Color.White * config.Opacity;
@@ -297,8 +319,27 @@ public partial class MobileJoystickSystem : MobileSystem
 			DrawTouchCrosshair(spriteBatch, target, layout.Scale, Color.White);
 		}
 
-		if (!inventoryOverlay) DrawRadialControl(spriteBatch, color);
+		if (!inventoryOverlay) {
+			DrawRadialControl(spriteBatch, color);
+			DrawSettingsButton(spriteBatch, layout, color);
+		}
 		DrawStatusText(spriteBatch, layout);
+	}
+
+	// A dedicated launcher settings button. It exists because the vanilla
+	// hotbar is no longer replaced, so its settings icon is not drawn.
+	private void DrawSettingsButton(SpriteBatch spriteBatch, MobileControlLayout layout, Color color)
+	{
+		if (Main.mapFullscreen || MobileSettingsOverlay.IsOpen) return;
+		float scale = layout.Scale;
+		int inset = (int)(16 * scale);
+		int size = (int)(34 * scale);
+		Rectangle bounds = new(PlayerInput.RealScreenWidth - size - inset,
+			(int)(66 * scale), size, size);
+		if (MobileControlAvoidance.Obscures(bounds)) return;
+		if (LauncherSettingsButton.Poll(bounds)) MobileSettingsOverlay.Open();
+		DrawTexture(spriteBatch, "Settings", bounds.Center.ToVector2(), bounds.Width,
+			LauncherSettingsButton.Held ? Color.White : color);
 	}
 
 	private void DrawMobileHotbar()

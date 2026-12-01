@@ -4,6 +4,14 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Windows PowerShell 5.1 only exists on Windows. Other hosts use PowerShell 7
+// (pwsh), which ignores -ExecutionPolicy and must be told not to prompt.
+val isWindowsHost = System.getProperty("os.name").lowercase().contains("win")
+
+fun powerShellCommand(script: String): List<String> =
+    if (isWindowsHost) listOf("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script)
+    else listOf("pwsh", "-NoProfile", "-NonInteractive", "-File", script)
+
 abstract class MobileControlAssets : Sync() {
     @get:OutputDirectory
     abstract val assetsDirectory: DirectoryProperty
@@ -11,32 +19,18 @@ abstract class MobileControlAssets : Sync() {
 
 val verifyExternalSources by tasks.registering(Exec::class) {
     workingDir(rootDir)
-    commandLine(
-        "powershell",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        "../scripts/checks/check-native-sources.ps1"
-    )
+    commandLine(powerShellCommand("../scripts/checks/check-native-sources.ps1"))
 }
 
 val prepareLauncherAssets by tasks.registering(Exec::class) {
     dependsOn(verifyExternalSources)
     workingDir(rootDir)
-    commandLine(
-        "powershell",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        "../scripts/build/prepare-launcher.ps1"
-    )
+    commandLine(powerShellCommand("../scripts/build/prepare-launcher.ps1"))
 }
 
 val prepareLauncherUi by tasks.registering(Exec::class) {
     workingDir(rootDir)
-    commandLine("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "../scripts/build/prepare-launcher-ui.ps1")
+    commandLine(powerShellCommand("../scripts/build/prepare-launcher-ui.ps1"))
     inputs.dir("../../ui/launcher/src")
     inputs.dir("../../ui/launcher/public")
     inputs.files("../../ui/launcher/package.json", "../../ui/launcher/package-lock.json", "../../ui/launcher/vite.config.ts", "../../ui/launcher/index.html", "../../ui/launcher/game.html")
@@ -107,7 +101,6 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../native/CMakeLists.txt")
-            version = "3.28.3"
         }
     }
 

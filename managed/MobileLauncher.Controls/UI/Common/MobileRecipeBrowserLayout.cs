@@ -18,9 +18,10 @@ public sealed partial class MobileExternalUiSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		On_UserInterface.Update += UpdateExternalInterface;
-		LoadForeignInterfaces();
+		// DISABLED: Do not replace foreign mod UI layouts.
+		// if (Main.dedServ) return;
+		// On_UserInterface.Update += UpdateExternalInterface;
+		// LoadForeignInterfaces();
 	}
 
 	private static void FindBrowserLayout(Assembly code)

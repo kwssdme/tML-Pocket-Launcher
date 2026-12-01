@@ -131,10 +131,12 @@ public partial class MobileMenuSystem : MobileSystem
 	{
 		if (Main.dedServ) return;
 		hasEditorArtwork = UiTextureAssets.Available;
-		On_IngameOptions.Open += Open;
-		On_IngameOptions.Close += Close;
-		On_IngameOptions.Draw += Draw;
-		On_IngameFancyUI.Close += CloseFancy;
+		// DISABLED: Do not replace the game's settings/pause menu with the mobile UI.
+		// Uncomment the following lines to re-enable the mobile menu replacement.
+		// On_IngameOptions.Open += Open;
+		// On_IngameOptions.Close += Close;
+		// On_IngameOptions.Draw += Draw;
+		// On_IngameFancyUI.Close += CloseFancy;
 	}
 
 	public override void Unload()
@@ -143,10 +145,11 @@ public partial class MobileMenuSystem : MobileSystem
 		PollControlEditor(0);
 		MobileInventorySystem.EndEditorInventory();
 		if (interfaceEditor.IsOpen) interfaceEditor.Close();
-		On_IngameOptions.Open -= Open;
-		On_IngameOptions.Close -= Close;
-		On_IngameOptions.Draw -= Draw;
-		On_IngameFancyUI.Close -= CloseFancy;
+		// DISABLED: Hooks were not registered in Load().
+		// On_IngameOptions.Open -= Open;
+		// On_IngameOptions.Close -= Close;
+		// On_IngameOptions.Draw -= Draw;
+		// On_IngameFancyUI.Close -= CloseFancy;
 		textures.Clear();
 		clip.Dispose();
 	}

@@ -59,19 +59,21 @@ public sealed class MobileChatSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		instance = this;
-		On_Main.DrawPlayerChat += DrawChat;
-		On_RemadeChatMonitor.AddNewMessage += ReceiveMessage;
-		On_RemadeChatMonitor.Clear += ClearMessages;
+		// DISABLED: Do not replace the game's chat UI.
+		// if (Main.dedServ) return;
+		// instance = this;
+		// On_Main.DrawPlayerChat += DrawChat;
+		// On_RemadeChatMonitor.AddNewMessage += ReceiveMessage;
+		// On_RemadeChatMonitor.Clear += ClearMessages;
 	}
 	public override void Unload()
 	{
-		if (!Main.dedServ) {
-			On_Main.DrawPlayerChat -= DrawChat;
-			On_RemadeChatMonitor.AddNewMessage -= ReceiveMessage;
-			On_RemadeChatMonitor.Clear -= ClearMessages;
-		}
+		// DISABLED: Do not replace the game's chat UI.
+		// if (!Main.dedServ) {
+		// 	On_Main.DrawPlayerChat -= DrawChat;
+		// 	On_RemadeChatMonitor.AddNewMessage -= ReceiveMessage;
+		// 	On_RemadeChatMonitor.Clear -= ClearMessages;
+		// }
 		historyClip?.Dispose(); historyClip = null;
 		messages.Clear(); instance = null;
 	}

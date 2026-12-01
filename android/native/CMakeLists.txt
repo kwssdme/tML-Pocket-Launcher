@@ -53,8 +53,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${SDL3_SOURCE_DIR}/include/SDL3/SDL_version.h"
     ${SDL_JAVA_BINDINGS}
 )
+# Windows ships PowerShell 5.1 as `powershell`; other hosts need PowerShell 7 (`pwsh`),
+# which has no -ExecutionPolicy switch.
+find_program(POWERSHELL_EXECUTABLE NAMES pwsh powershell REQUIRED)
 execute_process(
-    COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${SDL_JNI_CHECK}" -SdlSourcePath "${SDL3_SOURCE_DIR}"
+    COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -NonInteractive -File "${SDL_JNI_CHECK}" -SdlSourcePath "${SDL3_SOURCE_DIR}"
     RESULT_VARIABLE SDL_JNI_CHECK_RESULT
     OUTPUT_VARIABLE SDL_JNI_CHECK_OUTPUT
     ERROR_VARIABLE SDL_JNI_CHECK_ERROR

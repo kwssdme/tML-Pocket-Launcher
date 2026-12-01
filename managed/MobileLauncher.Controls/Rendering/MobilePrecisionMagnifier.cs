@@ -26,12 +26,14 @@ internal sealed class MobilePrecisionMagnifier : MobileSystem
 
 	public override void Load()
 	{
-		if (!Main.dedServ) On_Main.DrawInterface += CaptureBeforeInterface;
+		// DISABLED: Do not replace the precision magnifier.
+		// if (!Main.dedServ) On_Main.DrawInterface += CaptureBeforeInterface;
 	}
 
 	public override void Unload()
 	{
-		if (!Main.dedServ) On_Main.DrawInterface -= CaptureBeforeInterface;
+		// DISABLED: Do not replace the precision magnifier.
+		// if (!Main.dedServ) On_Main.DrawInterface -= CaptureBeforeInterface;
 		SetCapture(false);
 		fallback?.Dispose();
 		fallback = null;

@@ -53,8 +53,9 @@ internal sealed partial class MobileMultiplayerSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) return;
-		On_Main.DrawMenu += DrawMenu;
+		// DISABLED: Do not replace the game's multiplayer UI.
+		// if (Main.dedServ) return;
+		// On_Main.DrawMenu += DrawMenu;
 		// Preserve the native launcher and inject its documented player limit only
 		// for launches requested by this view.
 		if (StartNativeHost != null) hostArgumentsHook = new ILHook(StartNativeHost, il => {
@@ -68,7 +69,8 @@ internal sealed partial class MobileMultiplayerSystem : MobileSystem
 	{
 		if (Main.dedServ) return;
 		FinishEdit(false);
-		On_Main.DrawMenu -= DrawMenu;
+		// DISABLED: Do not replace the game's multiplayer UI.
+		// On_Main.DrawMenu -= DrawMenu;
 		hostArgumentsHook?.Dispose();
 		session = choosingPlayer = false;
 	}

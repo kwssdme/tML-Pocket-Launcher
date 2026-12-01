@@ -53,9 +53,10 @@ public sealed partial class MobileExternalUiSystem
 
 	private static void LoadForeignInterfaces()
 	{
-		On_GameInterfaceLayer.Draw += DrawInterfaceLayer;
-		On_UserInterface.Draw += RecordDrawnInterface;
-		On_UIElement.Draw += RecordImprovePanel;
+		// DISABLED: Do not hook foreign UI hit testing.
+		// On_GameInterfaceLayer.Draw += DrawInterfaceLayer;
+		// On_UserInterface.Draw += RecordDrawnInterface;
+		// On_UIElement.Draw += RecordImprovePanel;
 	}
 
 	private static void UnloadForeignInterfaces()

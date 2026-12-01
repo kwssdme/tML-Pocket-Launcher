@@ -18,24 +18,25 @@ public partial class MobileMinimapSystem : MobileSystem
 
 	public override void Load()
 	{
-		if (Main.dedServ) {
-			return;
-		}
-
-		IL_Main.DrawMap += ModifyMinimapViewport;
-		On_Main.DrawMap += DrawMap;
-		On_Main.DrawMapFullscreenBackground += DrawFullscreenBackground;
-		On_MinimapFrame.Update += UpdateFrame;
+		// DISABLED: Do not replace the game's minimap UI.
+		// if (Main.dedServ) {
+		// 	return;
+		// }
+		// IL_Main.DrawMap += ModifyMinimapViewport;
+		// On_Main.DrawMap += DrawMap;
+		// On_Main.DrawMapFullscreenBackground += DrawFullscreenBackground;
+		// On_MinimapFrame.Update += UpdateFrame;
 	}
 
 	public override void Unload()
 	{
-		if (!Main.dedServ) {
-			IL_Main.DrawMap -= ModifyMinimapViewport;
-			On_Main.DrawMap -= DrawMap;
-			On_Main.DrawMapFullscreenBackground -= DrawFullscreenBackground;
-			On_MinimapFrame.Update -= UpdateFrame;
-		}
+		// DISABLED: Do not replace the game's minimap UI.
+		// if (!Main.dedServ) {
+		// 	IL_Main.DrawMap -= ModifyMinimapViewport;
+		// 	On_Main.DrawMap -= DrawMap;
+		// 	On_Main.DrawMapFullscreenBackground -= DrawFullscreenBackground;
+		// 	On_MinimapFrame.Update -= UpdateFrame;
+		// }
 		viewportHookApplied = false;
 	}
 

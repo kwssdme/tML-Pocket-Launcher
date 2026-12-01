@@ -34,9 +34,10 @@ public sealed class MobileTextInputSystem : MobileSystem
 
     public override void Load()
     {
-        if (!Main.dedServ) {
-            On_Main.GetInputText += ReadText;
-        }
+        // DISABLED: Do not replace the game's text input.
+        // if (!Main.dedServ) {
+        //     On_Main.GetInputText += ReadText;
+        // }
     }
 
     private static string ReadText(On_Main.orig_GetInputText orig, string oldString, bool allowMultiLine)
