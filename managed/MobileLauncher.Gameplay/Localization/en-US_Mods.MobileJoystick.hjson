@@ -1255,6 +1255,9 @@ UI: {
 	TapAnywhereToAddANewButton: Tap anywhere to add a new button
 	TapAnywhereToAddANewJoystick: Tap anywhere to add a new joystick
 	Touchpad: Touchpad
+	DPad: D-pad
+	Mousewheel: Mouse wheel
+	Text: Text label
 	TapAnywhereToAddANewTouchpad: Tap anywhere to place the touchpad
 	TapAnywhereToAddANewRadialMenu: Tap anywhere to add a new radial menu
 	ImproveGamePreset: ImproveGame preset

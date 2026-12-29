@@ -10,12 +10,14 @@ internal readonly struct MobileControlButton
 		string id = null, IReadOnlyList<MobileControlAction> radialActions = null, string modKeybind = null, IReadOnlyList<string> radialModKeybinds = null,
 		MobileLauncherControl launcher = null, Vector2 dimensions = default, string keyboardKey = null, IReadOnlyList<string> radialKeyboardKeys = null,
 		string customTexture = null, MobileLauncherControl appearance = null, string name = null, bool? showInInventory = null,
-		MobileCustomControl customControl = null)
+		MobileCustomControl customControl = null, string pressedCustomTexture = null, string toggledCustomTexture = null)
 	{
 		CustomControl = customControl;
 		Action = action;
 		TextureName = textureName;
 		CustomTexture = customTexture;
+		PressedCustomTexture = pressedCustomTexture;
+		ToggledCustomTexture = toggledCustomTexture;
 		Appearance = appearance;
 		Name = name;
 		Center = center;
@@ -36,6 +38,8 @@ internal readonly struct MobileControlButton
 	public MobileCustomControl CustomControl { get; }
 	public string TextureName { get; }
 	public string CustomTexture { get; }
+	public string PressedCustomTexture { get; }
+	public string ToggledCustomTexture { get; }
 	public MobileLauncherControl Appearance { get; init; }
 	public string Name { get; }
 
@@ -65,12 +69,19 @@ internal readonly struct MobileControlButton
 	public Rectangle Bounds => new((int)(Center.X - Radius), (int)(Center.Y - Radius), (int)(Radius * 2f), (int)(Radius * 2f));
 
 	public bool Contains(Vector2 point) => ToolbarFace.Width > 0 ? ToolbarFace.Contains(point.ToPoint())
-		: Launcher != null ? Launcher.Contains(point, Center, Dimensions)
+		: Launcher != null ? Launcher.Contains(point, Center, Dimensions) && AlphaHit(point)
 		: !UsesSlotGeometry && Appearance != null ? Appearance.Contains(point, Center, new Vector2(Radius * 2))
 		: PartOfHotbar || Action is MobileControlAction.Inventory or MobileControlAction.Chat or MobileControlAction.Map or MobileControlAction.MapStyle or MobileControlAction.PerformanceDisplay or MobileControlAction.EditCurrentPage
 			or MobileControlAction.MapAlphaDown or MobileControlAction.MapAlphaUp
 		? Bounds.Contains(point.ToPoint())
 		: Vector2.DistanceSquared(point, Center) <= Radius * Radius;
+
+	private bool AlphaHit(Vector2 point)
+	{
+		if (CustomTexture == null || Launcher?.Flag("useTextureAlphaHitTest") != true) return true;
+		Vector2 uv = Launcher.Local(point, Center) / Dimensions + new Vector2(.5f);
+		return CustomControlTextures.AlphaHit(CustomTexture, uv);
+	}
 }
 
 internal readonly record struct MobileControlStick(string Id, MobileJoystickRole Role, Vector2 Center, float Radius, string TextureName = null, string CustomTexture = null, MobileLauncherControl Appearance = null, bool? ShowInInventory = null);

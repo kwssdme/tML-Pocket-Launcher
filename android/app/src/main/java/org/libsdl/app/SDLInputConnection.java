@@ -3,6 +3,7 @@ package org.libsdl.app;
 import android.content.*;
 import android.os.Build;
 import android.text.Editable;
+import android.text.Selection;
 import android.view.*;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -114,60 +115,64 @@ public class SDLInputConnection extends BaseInputConnection
 
     @Override
     public boolean deleteSurroundingText(int beforeLength, int afterLength) {
-        if (Build.VERSION.SDK_INT <= 29 || getEditable().length() == 0) {
-            // Reopening the keyboard creates an empty Android editor even when
-            // the focused game field still contains a search query.
-            // Workaround to capture backspace key. Ref: http://stackoverflow.com/questions>/14560344/android-backspace-in-webview-baseinputconnection
-            // and https://bugzilla.libsdl.org/show_bug.cgi?id=2265
-            if (beforeLength > 0 && afterLength == 0) {
-                // backspace(s)
-                while (beforeLength-- > 0) {
-                    nativeGenerateScancodeForUnichar('\b');
-                }
-                return true;
-           }
-        }
-
-        if (!super.deleteSurroundingText(beforeLength, afterLength)) {
-            return false;
-        }
-        updateText();
-        return true;
+        return deleteSurrounding(beforeLength, afterLength, false);
     }
 
     @Override
     public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
-        if (getEditable().length() == 0 && beforeLength > 0 && afterLength == 0) {
-            return deleteSurroundingText(beforeLength, afterLength);
-        }
-        if (!super.deleteSurroundingTextInCodePoints(beforeLength, afterLength)) return false;
-        updateText();
-        return true;
+        return deleteSurrounding(beforeLength, afterLength, true);
     }
 
-    protected void updateText() {
+    private boolean deleteSurrounding(int beforeLength, int afterLength, boolean inCodePoints) {
+        Editable content = getEditable();
+        if (content == null) {
+            return false;
+        }
+        // Snapshot before deleting: removing the composing text removes its span.
+        boolean composing = BaseInputConnection.getComposingSpanStart(content) != -1;
+        String textBefore = content.toString();
+        int selectionBefore = Selection.getSelectionStart(content);
+        boolean deleted = inCodePoints
+                ? super.deleteSurroundingTextInCodePoints(beforeLength, afterLength)
+                : super.deleteSurroundingText(beforeLength, afterLength);
+        int selectionAfter = Selection.getSelectionStart(content);
+        int deletedUnits = 0;
+        if (selectionAfter >= 0 && selectionAfter < selectionBefore
+                && selectionBefore <= textBefore.length()) {
+            String deletedSegment = textBefore.substring(selectionAfter, selectionBefore);
+            deletedUnits = inCodePoints
+                    ? deletedSegment.codePointCount(0, deletedSegment.length())
+                    : deletedSegment.length();
+        }
+        int emitted = updateText();
+        // The dummy editor can hold less text before the cursor than the game
+        // field (empty after reopening, shorter than the field, cursor at its
+        // start), so the diff may send fewer backspaces than requested. Send
+        // the remainder so every requested deletion reaches the game.
+        int missing = SDLTextDeletion.missingBackspaces(
+                beforeLength, emitted, deletedUnits, composing);
+        for (int i = 0; i < missing; i++) {
+            nativeGenerateScancodeForUnichar('\b');
+        }
+        return deleted || missing > 0;
+    }
+
+    /** Forwards the dummy editor diff to the game; returns backspaces sent. */
+    protected int updateText() {
         final Editable content = getEditable();
         if (content == null) {
-            return;
+            return 0;
         }
 
         String text = content.toString();
-        int compareLength = Math.min(text.length(), mCommittedText.length());
-        int matchLength, offset;
+        int matchLength = SDLTextDeletion.commonPrefixLength(mCommittedText, text);
+        int offset;
 
         /* Backspace over characters that are no longer in the string */
-        for (matchLength = 0; matchLength < compareLength; ) {
-            int codePoint = mCommittedText.codePointAt(matchLength);
-            if (codePoint != text.codePointAt(matchLength)) {
-                break;
-            }
-            matchLength += Character.charCount(codePoint);
-        }
         /* FIXME: This doesn't handle graphemes, like '🌬️' */
-        for (offset = matchLength; offset < mCommittedText.length(); ) {
-            int codePoint = mCommittedText.codePointAt(offset);
+        int emitted = SDLTextDeletion.backspacesForDiff(mCommittedText, text);
+        for (int i = 0; i < emitted; i++) {
             nativeGenerateScancodeForUnichar('\b');
-            offset += Character.charCount(codePoint);
         }
 
         if (matchLength < text.length()) {
@@ -178,7 +183,7 @@ public class SDLInputConnection extends BaseInputConnection
                     if (codePoint == '\n') {
                         if (SDLActivity.onNativeSoftReturnKey()) {
                             clearText();
-                            return;
+                            return emitted;
                         }
                     }
                     /* Higher code points don't generate simulated scancodes */
@@ -191,6 +196,7 @@ public class SDLInputConnection extends BaseInputConnection
             SDLInputConnection.nativeCommitText(pendingText, 0);
         }
         mCommittedText = text;
+        return emitted;
     }
 
     public static native void nativeCommitText(String text, int newCursorPosition);

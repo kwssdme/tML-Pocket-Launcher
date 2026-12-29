@@ -47,7 +47,10 @@ internal fun ControlProperties(
     val type = when (kind) {
         0 -> "joystick"
         2 -> "radialmenu"
+        3 -> "dpad"
         4 -> "touchpad"
+        5 -> "mousewheel"
+        6 -> "text"
         else -> "button"
     }
     val data =

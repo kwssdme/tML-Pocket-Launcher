@@ -68,22 +68,26 @@ internal object RalControlLayout {
                 "joystick" -> "Joystick"
                 "radialmenu" -> "RadialMenu"
                 "touchpad" -> "Touchpad"
+                "dpad" -> "DPad"
+                "mousewheel" -> "Mousewheel"
+                "text" -> "Text"
                 else -> continue
             }
             val mode = data.optString("mode", "KEYBOARD")
             if (mode != "KEYBOARD" && !(kind == "Joystick" && mode == "MOUSE")) continue
             val texture = data.remove("texture") as? JSONObject
-            data.remove("useTextureAlphaHitTest")
             data.remove("isRightStick")
-            if (data.optString("keycode").startsWith("XBOX_")) continue
+            // No virtual gamepad output exists; skip Xbox-bound controls.
+            val bindings = listOf("keycode", "upKeycode", "downKeycode", "leftKeycode", "rightKeycode")
+                .map { data.optString(it) } +
+                (data.optJSONArray("joystickKeys")?.let { keys -> List(keys.length()) { keys.optString(it) } } ?: emptyList()) +
+                (data.optJSONArray("sectors")?.let { sectors ->
+                    List(sectors.length()) { sectors.optJSONObject(it)?.optString("keycode").orEmpty() }
+                } ?: emptyList())
+            if (bindings.any { it.startsWith("XBOX_") }) continue
             restoreLegacyOpacity(data)
-            cleanBinding(data)
             data.optJSONArray("sectors")?.let { sectors ->
-                for (s in 0 until sectors.length()) {
-                    val sector = sectors.getJSONObject(s)
-                    sector.remove("iconPath")
-                    cleanBinding(sector)
-                }
+                for (s in 0 until sectors.length()) sectors.getJSONObject(s).remove("iconPath")
             }
             val width = data.optDouble("width", .16)
             val height = data.optDouble("height", .16)
@@ -96,18 +100,23 @@ internal object RalControlLayout {
                 .put("X", x).put("Y", y).put("Size", 1).put("Action", "LauncherControl")
                 .put("JoystickRole", "Unbound").put("Multitouch", data.optBoolean("multitouch", true))
                 .put("Launcher", JSONObject().put("Data", data))
-            val normal = texture?.optJSONObject("normal")
-            if (kind == "Button" && normal?.optBoolean("enabled") == true) {
-                val texturePath = normal.optString("path").removePrefix("assets/")
-                if (texturePath.endsWith(".png", ignoreCase = true)) {
-                    val uri = textures.getOrPut(texturePath) { loadTexture(texturePath) }
-                    if (uri != null) {
-                        embeddedLength += uri.length
-                        require(embeddedLength <= MobileControlsSettings.MAX_BYTES) { "The touch profile exceeds 2 MiB." }
-                        control.put("CustomTexture", uri)
-                    }
-                }
+            // RAL texture slots: button normal/pressed/toggled, joystick
+            // background (+pressed), background for touchpad/mousewheel/text,
+            // radial center. Other slots have no runtime surface here.
+            fun slot(field: String, vararg names: String) {
+                val config = names.firstNotNullOfOrNull {
+                    texture?.optJSONObject(it)?.takeIf { slot -> slot.optBoolean("enabled") }
+                } ?: return
+                val texturePath = config.optString("path").removePrefix("assets/")
+                if (!texturePath.endsWith(".png", ignoreCase = true)) return
+                val uri = textures.getOrPut(texturePath) { loadTexture(texturePath) } ?: return
+                embeddedLength += uri.length
+                require(embeddedLength <= MobileControlsSettings.MAX_BYTES) { "The touch profile exceeds 2 MiB." }
+                control.put(field, uri)
             }
+            slot("CustomTexture", "normal", "background", "centerBackground")
+            slot("PressedCustomTexture", "pressed", "backgroundPressed")
+            slot("ToggledCustomTexture", "toggled")
             controls.put(control)
         }
         require(controls.length() > 0) { "No usable keyboard or mouse controls in this layout pack." }
@@ -129,11 +138,6 @@ internal object RalControlLayout {
         restore("opacity", "bgColor", 0.35)
         restore("borderOpacity", "strokeColor", 0.5)
         restore("textOpacity", "textColor", 0.9)
-    }
-
-    private fun cleanBinding(data: JSONObject) {
-        if (data.optString("keycode") in setOf("SPECIAL_TOUCHPAD_RIGHT_BUTTON"))
-            data.put("keycode", "UNKNOWN")
     }
 
     private fun pngTexture(zip: ZipFile, path: String): String? {

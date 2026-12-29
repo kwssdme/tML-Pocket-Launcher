@@ -16,6 +16,7 @@ internal static partial class MobileJoystickInput
 		(MobileControlButton? Button, MobileControlStick? Stick) best = default;
 		for (int i = layout.Buttons.Length - 1; i >= 0; i--) {
 			var button = layout.Buttons[i];
+			if (button.Launcher?.Type == "text") continue; // Display-only label.
 			if (!button.Contains(point) || !IsButtonAvailable(button)
 				|| MobileExternalUiSystem.YieldsToPanel(button.Id, button.Center)) continue;
 			int order = MobileExternalUiSystem.ControlOrder(button.Id);

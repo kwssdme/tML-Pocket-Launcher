@@ -69,10 +69,7 @@ public partial class MobileMenuSystem
     {
         if (c.Launcher != null) return c.Launcher;
         if (c.Appearance == null) {
-            string type = c.Kind switch {
-                MobileCustomControlKind.Joystick => "joystick", MobileCustomControlKind.RadialMenu => "radialmenu",
-                MobileCustomControlKind.Touchpad => "touchpad", _ => "button"
-            };
+            string type = MobileLauncherControl.TypeName(c.Kind);
             c.Appearance = new() { Data = MobileLauncherControl.Defaults(type) };
             var data = c.Appearance.Data;
             data["gameArtwork"] = true;

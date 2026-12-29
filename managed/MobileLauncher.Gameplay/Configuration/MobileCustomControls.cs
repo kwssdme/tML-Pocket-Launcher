@@ -62,6 +62,10 @@ public sealed class MobileCustomControl
 	public string TextureName { get; set; } = string.Empty;
 	[Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
 	public string CustomTexture { get; set; }
+	[Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+	public string PressedCustomTexture { get; set; }
+	[Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+	public string ToggledCustomTexture { get; set; }
 	public float X { get; set; }
 	public float Y { get; set; }
 	public float Size { get; set; } = 1f;
@@ -241,11 +245,15 @@ internal static class MobileCustomControls
 		HashSet<string> ids = new(StringComparer.Ordinal);
 		List<MobileCustomControl> valid = new();
 		foreach (MobileCustomControl control in preset.Controls) {
-			if (control == null || control.Kind is not (MobileCustomControlKind.Joystick or MobileCustomControlKind.Button or MobileCustomControlKind.RadialMenu or MobileCustomControlKind.Touchpad)) continue;
+			if (control == null || !Enum.IsDefined(control.Kind)) continue;
 			if (IsLegacyDeviceShortcut(control)) continue;
 			if (control.Launcher is { Data: null }) continue;
 			if (control.Appearance is { Data: null }) control.Appearance = null;
-			if (control.Kind == MobileCustomControlKind.Touchpad && control.Launcher?.Type != "touchpad") continue;
+			// Imported kinds only exist as launcher controls; a native slot of
+			// these kinds has no runtime behavior and is dropped.
+			if (control.Kind is MobileCustomControlKind.Touchpad or MobileCustomControlKind.DPad
+				or MobileCustomControlKind.Mousewheel or MobileCustomControlKind.Text
+				&& control.Launcher?.Type != MobileLauncherControl.TypeName(control.Kind)) continue;
 			if (control.Kind == MobileCustomControlKind.Joystick) {
 				if (!Enum.IsDefined(control.JoystickRole)) continue;
 			}
@@ -346,6 +354,8 @@ internal static class MobileCustomControls
 			RadialKeyboardKeys = control.RadialKeyboardKeys?.ToList() ?? new(),
 			TextureName = control.TextureName,
 			CustomTexture = control.CustomTexture,
+			PressedCustomTexture = control.PressedCustomTexture,
+			ToggledCustomTexture = control.ToggledCustomTexture,
 			X = control.X,
 			Y = control.Y,
 			Size = control.Size,

@@ -194,6 +194,16 @@ public partial class MobileMenuSystem
 				DrawPropertyActionRow(sb, binding, label, action);
 				if (Hit(binding)) OpenBindingPicker(-1);
 			}
+			else if (control.Launcher.Type == "dpad") {
+				for (int i = 0; i < 4; i++) {
+					var (action, key) = EditorBinding(control, i);
+					Rectangle binding = PropertyAt(panel, 10, firstRow + i * 42, 420, 38);
+					string label = action == MobileControlAction.LauncherControl ? key
+						: CustomBindingLabel(action, key, key, control.AdditionalKeys(i));
+					DrawPropertyActionRow(sb, binding, label, action, i + 1);
+					if (Hit(binding)) OpenBindingPicker(i);
+				}
+			}
 			DrawCustomDeleteRow(sb, panel, rows.DeleteY, 42);
 		}
 		else if (control.Kind == MobileCustomControlKind.Button) {

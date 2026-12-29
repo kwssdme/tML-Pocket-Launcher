@@ -54,7 +54,15 @@ public sealed class MobileLauncherControl
 	internal static MobileCustomControlKind Kind(string type) => type switch {
 		"button" => MobileCustomControlKind.Button, "joystick" => MobileCustomControlKind.Joystick,
 		"radialmenu" => MobileCustomControlKind.RadialMenu, "touchpad" => MobileCustomControlKind.Touchpad,
+		"dpad" => MobileCustomControlKind.DPad, "mousewheel" => MobileCustomControlKind.Mousewheel,
+		"text" => MobileCustomControlKind.Text,
 		_ => throw new InvalidDataException("Unknown control type: " + type)
+	};
+	internal static string TypeName(MobileCustomControlKind kind) => kind switch {
+		MobileCustomControlKind.Joystick => "joystick", MobileCustomControlKind.RadialMenu => "radialmenu",
+		MobileCustomControlKind.Touchpad => "touchpad", MobileCustomControlKind.DPad => "dpad",
+		MobileCustomControlKind.Mousewheel => "mousewheel", MobileCustomControlKind.Text => "text",
+		_ => "button"
 	};
 	internal static JObject Defaults(string type)
 	{
@@ -71,6 +79,13 @@ public sealed class MobileLauncherControl
 				data["shape"] = "RECTANGLE"; data["polygonPoints"] = new JArray(); break;
 			case "joystick": data["mode"] = "KEYBOARD"; data["joystickKeys"] = new JArray("KEYBOARD_W", "KEYBOARD_D", "KEYBOARD_S", "KEYBOARD_A");
 				data["stickKnobSize"] = .4; data["stickOpacity"] = .7; break;
+			case "dpad": data["mode"] = "KEYBOARD"; data["upKeycode"] = "KEYBOARD_W"; data["downKeycode"] = "KEYBOARD_S";
+				data["leftKeycode"] = "KEYBOARD_A"; data["rightKeycode"] = "KEYBOARD_D"; data["style"] = "CROSS";
+				data["buttonSpacing"] = .05; data["buttonSize"] = .35; data["deadZone"] = .2;
+				data["allowDiagonal"] = true; data["activeColor"] = unchecked((int)0xCCFFFFFF); data["showLabels"] = false; break;
+			case "mousewheel": data["orientation"] = "VERTICAL"; data["reverseDirection"] = false;
+				data["scrollSensitivity"] = 40; data["scrollRatio"] = 1; data["shape"] = "RECTANGLE"; break;
+			case "text": data["displayText"] = ""; data["shape"] = "RECTANGLE"; break;
 			case "radialmenu": data["sectorCount"] = 8; data["expandedScale"] = 2.5; data["deadZoneRatio"] = .3;
 				data["expandDuration"] = 150; data["showDividers"] = true; data["dividerColor"] = 0x66FFFFFF;
 				data["selectedColor"] = unchecked((int)0x99FFFFFF);
@@ -104,22 +119,11 @@ public sealed class MobileLauncherControl
 		Kind(data.Value<string>("type"));
 		data.Remove("isRightStick");
 		data.Remove("texture");
-		data.Remove("useTextureAlphaHitTest");
-		void ClearPointerBinding(JObject source)
-		{
-			if (LauncherControlBindings.RemovedPointerBinding(source.Value<string>("keycode")))
-				source["keycode"] = "UNKNOWN";
-		}
-		ClearPointerBinding(data);
+		if (data["useTextureAlphaHitTest"] != null && data["useTextureAlphaHitTest"].Type != JTokenType.Boolean)
+			throw new InvalidDataException("Invalid useTextureAlphaHitTest");
 		if (data["sectors"] is JArray oldSectors)
-			foreach (JObject sector in oldSectors.OfType<JObject>()) {
+			foreach (JObject sector in oldSectors.OfType<JObject>())
 				sector.Remove("iconPath");
-				ClearPointerBinding(sector);
-			}
-		if (data["joystickKeys"] is JArray oldKeys)
-			for (int index = 0; index < oldKeys.Count; index++)
-				if (oldKeys[index].Type == JTokenType.String && LauncherControlBindings.RemovedPointerBinding(oldKeys[index].Value<string>()))
-					oldKeys[index] = "UNKNOWN";
 		if (LauncherControlBindings.ControlKeys(data).Any(LauncherControlBindings.RemovedBinding))
 			throw new InvalidDataException("Unsupported control binding");
 		FillDefaults(data);
@@ -151,6 +155,14 @@ public sealed class MobileLauncherControl
 		void OneOf(string field, params string[] options) { if (data[field] != null && !options.Contains(data.Value<string>(field))) throw new InvalidDataException("Invalid " + field); }
 		if (!SupportsMode(data)) throw new InvalidDataException("Unsupported control mode: " + data.Value<string>("mode"));
 		OneOf("shape", "RECTANGLE", "CIRCLE", "POLYGON");
+		OneOf("style", "CROSS", "ROUND", "SQUARE");
+		OneOf("orientation", "VERTICAL", "HORIZONTAL");
+		if (data.Value<string>("type") == "dpad") {
+			Range("buttonSpacing", 0, 1); Range("buttonSize", .05, 1); Range("deadZone", 0, 1);
+		}
+		if (data.Value<string>("type") == "mousewheel") {
+			Range("scrollSensitivity", 1, 1000); Range("scrollRatio", .1, 5);
+		}
 		OneOf("cornerSide", "ALL", "LEFT", "RIGHT", "TOP", "BOTTOM");
 		foreach (string key in new[] { "isVisible", "isPassThrough", "isSizeRatioLocked" }) if (data[key].Type != JTokenType.Boolean) throw new InvalidDataException("Invalid " + key);
 		if (data.Value<string>("type") == "radialmenu") {

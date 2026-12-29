@@ -254,9 +254,11 @@ internal object ControlLayoutArchive {
     private fun textureFields(profile: JSONObject): Sequence<Pair<JSONObject, String>> = sequence {
         for (control in controls(profile)) {
             validateControl(control)
-            if (control.isNull("CustomTexture")) continue
-            val value = control.get("CustomTexture") as? String ?: error("Invalid custom texture.")
-            if (value.isNotEmpty()) yield(control to "CustomTexture")
+            for (field in listOf("CustomTexture", "PressedCustomTexture", "ToggledCustomTexture")) {
+                if (control.isNull(field)) continue
+                val value = control.get(field) as? String ?: error("Invalid custom texture.")
+                if (value.isNotEmpty()) yield(control to field)
+            }
         }
         for (layout in interfaceLayouts(profile)) yieldAll(interfaceTextures(layout))
     }

@@ -16,8 +16,13 @@ internal static partial class MobileJoystickInput
 		internal Vector2 Offset;
 		internal MobileModKeybinds.RadialHold RadialHold;
 		internal int Sector = -1;
+		internal int DPadMask;
+		internal Vector2 LastPosition;
+		internal float WheelAccumulated;
 		internal double Started;
 	}
+	// RAL's SPECIAL_TOUCHPAD_RIGHT_BUTTON flips the pad's primary button.
+	internal static bool TouchpadRightButtonMode { get; private set; }
 	private static double LauncherTime => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
 	private static bool launcherCursorActive;
 	private static readonly Dictionary<int, LauncherGesture> launcherGestures = new();
@@ -48,6 +53,7 @@ internal static partial class MobileJoystickInput
 		launcherTriggers.Clear();
 		previousLauncherTriggers.Clear();
 		launcherCursorActive = false;
+		TouchpadRightButtonMode = false;
 	}
 
 	private static void PrepareLauncherControls()
@@ -111,18 +117,23 @@ internal static partial class MobileJoystickInput
 				MobileControlButton? hit = null;
 				for (int i = launcherButtonOrderScratch.Count - 1; i >= 0; i--) {
 					MobileControlButton candidate = launcherButtonOrderScratch[i];
+					// Text labels are display-only and never capture a finger.
+					if (candidate.Launcher.Type == "text") continue;
 					if (!IsCapturedButton(contact.Id, candidate) || !candidate.Contains(contact.Position)) continue;
 					if (HasLauncherGestureForControl(candidate.Id)) continue;
 					hit = candidate; break;
 				}
 				if (!hit.HasValue) continue;
-				state = new LauncherGesture { ControlId = hit.Value.Id, Started = LauncherTime };
+				state = new LauncherGesture { ControlId = hit.Value.Id, Started = LauncherTime, LastPosition = contact.Position };
 				launcherGestures[contact.Id] = state;
 				began = true;
 			}
 			MobileControlButton button = launcherButtonScratch[state.ControlId];
 			MobileLauncherControl data = button.Launcher;
-			consumedLauncherContactsScratch.Add(contact.Id); HasAnyControlTouch = true;
+			// Pass-through controls share the finger with the game instead of
+			// removing it from the contact list.
+			if (!data.Flag("isPassThrough")) consumedLauncherContactsScratch.Add(contact.Id);
+			HasAnyControlTouch = true;
 			Vector2 local = data.Local(contact.Position, button.Center);
 			Vector2 offset = local / (button.Dimensions * .5f);
 			if (offset.LengthSquared() > 1) offset.Normalize();
@@ -138,6 +149,12 @@ internal static partial class MobileJoystickInput
 					}
 					else if (data.String("keycode") == "ACTION_ToggleTouchpad") {
 						if (began) PressedActions.Add(MobileControlAction.ToggleTouchpad);
+					}
+					else if (data.String("keycode") == "SPECIAL_KEYBOARD") {
+						if (began) PressedActions.Add(MobileControlAction.ShowKeyboard);
+					}
+					else if (data.String("keycode") == "SPECIAL_TOUCHPAD_RIGHT_BUTTON") {
+						if (began) TouchpadRightButtonMode = !TouchpadRightButtonMode;
 					}
 					else if (data.String("keycode") == "ACTION_SwapUseInteract") {
 						// This action already toggles on each press, including on imported toggle buttons.
@@ -175,7 +192,28 @@ internal static partial class MobileJoystickInput
 						state.RadialHold.Update(state.Sector, bound ? code[8..] : null, bound ? button.CustomControl?.AdditionalKeys(state.Sector) : null);
 					} else if (valid && code != null) HoldLauncherKey(code, button.CustomControl?.AdditionalKeys(state.Sector));
 					break;
+				case "dpad":
+					state.DPadMask = down && button.Contains(contact.Position)
+						? LauncherControlBindings.DPadMask(local / button.Dimensions + new Vector2(.5f)) : 0;
+					for (int direction = 0; direction < 4; direction++)
+						if ((state.DPadMask & (1 << direction)) != 0)
+							HoldLauncherKey(data.String(LauncherControlBindings.DPadFields[direction]),
+								button.CustomControl?.AdditionalKeys(direction));
+					break;
+				case "mousewheel":
+					if (down && !began) {
+						Vector2 travel = state.LastPosition - contact.Position;
+						float delta = data.String("orientation", "VERTICAL") == "HORIZONTAL" ? travel.X : travel.Y;
+						if (data.Flag("reverseDirection")) delta = -delta;
+						int notches = LauncherControlBindings.WheelSteps(ref state.WheelAccumulated, delta,
+							data.Number("scrollSensitivity", 40), data.Number("scrollRatio", 1));
+						// A real wheel delta, like RAL sends; the hotbar actions
+						// would add a second notch through the repeat sampler.
+						if (notches != 0) MobileMouseButtons.Scroll(notches);
+					}
+					break;
 			}
+			state.LastPosition = contact.Position;
 			if (contact.IsReleased) launcherGestures.Remove(contact.Id);
 		}
 		foreach (string id in launcherToggles) {
@@ -218,6 +256,13 @@ internal static partial class MobileJoystickInput
 	}
 	private static void HoldLauncherKey(string key, IReadOnlyList<string> additional = null)
 	{
+		if (key == "SPECIAL_KEYBOARD") {
+			// Directional holds repeat every frame; open the keyboard once.
+			if (!previousLauncherTriggers.Contains(key)) PressedActions.Add(MobileControlAction.ShowKeyboard);
+			launcherTriggers.Add(key);
+			return;
+		}
+		if (key == "SPECIAL_TOUCHPAD_RIGHT_BUTTON") return; // Toggle needs a press edge; buttons handle it.
 		if (key?.StartsWith(MobileKeyboardBindings.LauncherPrefix, StringComparison.Ordinal) == true) {
 			string input = MobileKeyboardBindings.Validate(key[MobileKeyboardBindings.LauncherPrefix.Length..]);
 			if (input.Length == 0) return;

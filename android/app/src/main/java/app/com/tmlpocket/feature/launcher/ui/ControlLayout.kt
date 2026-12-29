@@ -20,7 +20,10 @@ internal val gameActions =
 internal val actionLabels =
     "Jump|Grapple|Heal|Mana|Buff|Mount|Smart interact|Smart cursor|Aim mode|Lock on|Interact|Use item|Inventory|Map|Map style|Settings|Chat|Zoom in|Zoom out|Potion|Zoom|Radial menu|Unbound|Use / interact|Toggle use mode|Quick mount|Automatic|Loadout 1|Loadout 2|Loadout 3|Switch loadout|Mod keybind|Extended control|Keyboard key|Hide / show game controls|Cycle map opacity|Unbound|Performance display|Show keyboard|Scroll wheel up|Scroll wheel down|Middle mouse button|Both mouse buttons|Decrease map opacity|Increase map opacity|Dash|Keyboard panel|Mouse panel|Edit current page|Toggle touchpad"
         .split('|')
-private val controlKinds = mapOf("Joystick" to 0, "Button" to 1, "RadialMenu" to 2, "Touchpad" to 4)
+private val controlKinds = mapOf(
+    "Joystick" to 0, "Button" to 1, "RadialMenu" to 2, "DPad" to 3,
+    "Touchpad" to 4, "Mousewheel" to 5, "Text" to 6,
+)
 internal val stickRoles = listOf("Move", "Aim", "Grapple", "Unbound")
 
 internal fun JSONObject.index(key: String, names: List<String>, fallback: Int = 0): Int =
@@ -72,13 +75,17 @@ internal fun JSONObject.modButtonName(): String? {
 }
 
 internal fun JSONObject.controlName(ui: ControlUi): String =
-    modButtonName() ?: launcherData?.optString("name")?.takeIf(String::isNotBlank)
+    launcherData?.takeIf { it.optString("type") == "text" }?.optString("displayText")?.takeIf(String::isNotBlank)
+        ?: modButtonName() ?: launcherData?.optString("name")?.takeIf(String::isNotBlank)
         ?: optString("Name").takeUnless { isNull("Name") || it.isBlank() }
         ?: ui.t(
             when (kind) {
                 0 -> listOf("Move", "Aim", "Grapple joystick", "Unbound joystick")[index("JoystickRole", stickRoles)]
                 2 -> "Radial menu"
+                3 -> "D-pad"
                 4 -> "Touchpad"
+                5 -> "Mouse wheel"
+                6 -> "Text label"
                 else -> actionLabels[index("Action", gameActions)]
             }
         )

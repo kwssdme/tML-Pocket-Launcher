@@ -420,7 +420,8 @@ internal static class MobileJoystickLayout
 				if (control.Launcher.Flag("isVisible", true)) buttons.Add(new MobileControlButton(actionForButton, "", center, radius, control.Id,
 					modKeybind: control.ModKeybind, keyboardKey: control.KeyboardKey,
 					launcher: control.Launcher, dimensions: dimensions, customTexture: control.CustomTexture, name: control.Name,
-					showInInventory: control.ShowInInventory, customControl: control) { PartOfHotbar = partOfHotbar });
+					showInInventory: control.ShowInInventory, customControl: control,
+					pressedCustomTexture: control.PressedCustomTexture, toggledCustomTexture: control.ToggledCustomTexture) { PartOfHotbar = partOfHotbar });
 				continue;
 			}
 			if (control.Kind == MobileCustomControlKind.Joystick) {

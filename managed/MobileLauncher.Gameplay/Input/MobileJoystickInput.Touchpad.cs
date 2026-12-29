@@ -75,7 +75,13 @@ internal static partial class MobileJoystickInput
 		}
 		long now = Environment.TickCount64;
 		int shortSide = Math.Min(PlayerInput.RealScreenWidth, PlayerInput.RealScreenHeight);
-		var (delta, buttons, wheel) = touchpad.Sample(padContacts, now, shortSide);
+		var (delta, sampled, wheel) = touchpad.Sample(padContacts, now, shortSide);
+		// RAL's right-button toggle swaps the pad's primary button.
+		Buttons buttons = TouchpadRightButtonMode
+			? (sampled & ~(Buttons.Left | Buttons.Right))
+				| ((sampled & Buttons.Left) != 0 ? Buttons.Right : Buttons.None)
+				| ((sampled & Buttons.Right) != 0 ? Buttons.Left : Buttons.None)
+			: sampled;
 		if (!TouchpadActive) {
 			RoutePadButtons(Buttons.None, TouchpadPointer.GetValueOrDefault(), cancel: !padTapRelease);
 			lastMotionTime = 0;

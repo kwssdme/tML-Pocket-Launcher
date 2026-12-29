@@ -438,6 +438,79 @@ void CheckGrappleArtwork(MobileJoystickConfig config, int width, int height, UiT
     Check(MobileControlArtwork.GrappleKnob(Reload(), Vector2.Zero).HasValue, "Grapple sticks share the default pad");
 }
 
+void CheckRalControls()
+{
+    // D-pad cells: corners hold two directions, the center holds none.
+    Check(LauncherControlBindings.DPadMask(new Vector2(.5f, .1f)) == 1, "D-pad up cell");
+    Check(LauncherControlBindings.DPadMask(new Vector2(.9f, .1f)) == 3, "D-pad up-right corner");
+    Check(LauncherControlBindings.DPadMask(new Vector2(.5f, .5f)) == 0, "D-pad center is neutral");
+    Check(LauncherControlBindings.DPadMask(new Vector2(.1f, .9f)) == 12, "D-pad down-left corner");
+    Check(LauncherControlBindings.DPadMask(new Vector2(2, -1)) == 3, "D-pad clamps outside the grid");
+
+    float accumulated = 0;
+    Check(LauncherControlBindings.WheelSteps(ref accumulated, 30, 40, 1) == 0 && accumulated == 30,
+        "Wheel travel accumulates below the threshold");
+    Check(LauncherControlBindings.WheelSteps(ref accumulated, 50, 40, 1) == 2 && accumulated == 0,
+        "Wheel emits whole notches past the threshold");
+    Check(LauncherControlBindings.WheelSteps(ref accumulated, -100, 40, 2) == -4 && accumulated == -20,
+        "Wheel ratio scales notches and keeps the remainder");
+    Check(LauncherControlBindings.WheelSteps(ref accumulated, 10, 0, 1) == 0,
+        "Wheel rejects a zero sensitivity");
+
+    foreach (string type in new[] { "dpad", "mousewheel", "text" }) {
+        var data = MobileLauncherControl.Defaults(type);
+        MobileLauncherControl.Validate(data);
+        Check(MobileLauncherControl.Kind(type) == Enum.Parse<MobileCustomControlKind>(
+            type == "dpad" ? "DPad" : type == "mousewheel" ? "Mousewheel" : "Text"),
+            $"Kind mapping for {type}");
+    }
+    Check(LauncherControlBindings.Supported("SPECIAL_KEYBOARD")
+        && LauncherControlBindings.Supported("SPECIAL_TOUCHPAD_RIGHT_BUTTON"),
+        "Special bindings are supported");
+    Check(!LauncherControlBindings.Supported("XBOX_BUTTON_A"), "Xbox bindings stay unsupported");
+
+    string layout = """
+        {"name":"ral","version":3,"controls":[
+          {"type":"dpad","name":"pad","x":0.1,"y":0.6,"width":0.2,"height":0.2,"mode":"KEYBOARD",
+           "upKeycode":"KEYBOARD_W","rightKeycode":"MOUSE_LEFT"},
+          {"type":"mousewheel","name":"wheel","x":0.8,"y":0.4,"width":0.1,"height":0.3,
+           "orientation":"HORIZONTAL","scrollSensitivity":25,"scrollRatio":2},
+          {"type":"text","name":"label","x":0.4,"y":0.1,"width":0.3,"height":0.08,"displayText":"Boss HP"},
+          {"type":"button","name":"a","x":0.1,"y":0.1,"width":0.1,"height":0.1,
+           "mode":"GAMEPAD","keycode":"XBOX_BUTTON_A"},
+          {"type":"button","name":"jump","x":0.8,"y":0.8,"width":0.1,"height":0.1,"mode":"KEYBOARD",
+           "keycode":"SPECIAL_KEYBOARD","useTextureAlphaHitTest":true,
+           "texture":{"normal":{"path":"jump.png","enabled":true},
+                      "pressed":{"path":"jump-pressed.png","enabled":true},
+                      "toggled":{"path":"jump-toggled.png","enabled":true}}}
+        ]}
+        """;
+    var png = new byte[40];
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(0), 0x89504e47);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(4), 0x0d0a1a0a);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(8), 13);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(12), 0x49484452);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(16), 8);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(20), 8);
+    var assets = new List<string>();
+    var pack = LauncherControlPack.Parse(System.Text.Encoding.UTF8.GetBytes(layout), null,
+        name => { assets.Add(name); return png; });
+    var kinds = pack.Preset.Controls.Select(control => control.Kind).ToArray();
+    Check(kinds.SequenceEqual(new[] { MobileCustomControlKind.DPad, MobileCustomControlKind.Mousewheel,
+        MobileCustomControlKind.Text, MobileCustomControlKind.Button }),
+        "RAL pack keeps dpad, mousewheel and text, skips the gamepad button");
+    Check(pack.Warnings.Any(warning => warning.Contains("GAMEPAD")), "Skipped gamepad control warns");
+    var jump = pack.Preset.Controls[^1];
+    Check(jump.CustomTexture != null && jump.PressedCustomTexture != null && jump.ToggledCustomTexture != null,
+        "Button normal, pressed and toggled textures import");
+    Check(assets.All(name => name.StartsWith("assets/", StringComparison.Ordinal)),
+        "Texture slots resolve under assets/");
+    Check(jump.Launcher.Flag("useTextureAlphaHitTest"), "Alpha hit test survives validation");
+    Check(pack.Preset.Controls[2].Launcher.String("displayText") == "Boss HP", "Text label survives import");
+    MobileCustomControls.Validate(pack.Preset);
+    Check(pack.Preset.Controls.Count == 4, "Preset validation keeps the imported kinds");
+}
+
 void CheckPackInputParity()
 {
     var packs = new Dictionary<string, MobileJoystickConfig>();
@@ -929,6 +1002,7 @@ void CheckGameplayControls()
     CheckSavedToolbar();
     TouchpadChecks.CheckPreset(Check);
     CheckPackInputParity();
+    CheckRalControls();
     LayoutParityChecks.Run(Check);
     var config = new MobileJoystickConfig();
     config.Apply();

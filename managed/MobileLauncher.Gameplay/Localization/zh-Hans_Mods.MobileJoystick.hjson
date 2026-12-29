@@ -1256,6 +1256,9 @@ UI: {
 	TapAnywhereToAddANewButton: 点击任意位置添加新按钮
 	TapAnywhereToAddANewJoystick: 点击任意位置添加新摇杆
 	Touchpad: 触控板
+	DPad: 十字键
+	Mousewheel: 鼠标滚轮
+	Text: 文本标签
 	TapAnywhereToAddANewTouchpad: 点击任意位置放置触控板
 	TapAnywhereToAddANewRadialMenu: 点击任意位置添加新径向菜单
 	ImproveGamePreset: 更好的体验预设

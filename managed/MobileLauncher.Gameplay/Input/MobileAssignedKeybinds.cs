@@ -125,6 +125,9 @@ internal sealed class MobileAssignedKeybinds : MobileSystem
                 case "joystick" when launcher.String("mode", "KEYBOARD") != "MOUSE" && launcher.Data["joystickKeys"] is JArray directions && directions.Count >= 4:
                     for (int i = 0; i < 4; i++) AddTrigger(directions[i].Value<string>(), i);
                     break;
+                case "dpad":
+                    for (int i = 0; i < 4; i++) AddTrigger(launcher.String(LauncherControlBindings.DPadFields[i]), i);
+                    break;
                 case "radialmenu" when launcher.Data["sectors"] is JArray sectors:
                     int count = Math.Min(sectors.Count, (int)launcher.Number("sectorCount", 8));
                     for (int i = 0; i < count; i++) AddTrigger(sectors[i].Value<string>("keycode"), i);

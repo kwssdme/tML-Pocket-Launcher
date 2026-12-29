@@ -137,7 +137,6 @@ internal class MobileControlsSettings(val userData: File) {
                 if (launcher != null && (data == null || data.optString("type") !in SUPPORTED_TYPES)) continue
                 launcher?.remove("Assets")
                 data?.remove("texture")
-                data?.remove("useTextureAlphaHitTest")
                 if (data != null) {
                     clearRemovedBinding(data)
                     data.optJSONArray("sectors")?.let { sectors ->
@@ -164,7 +163,8 @@ internal class MobileControlsSettings(val userData: File) {
     }
 
     private fun clearRemovedBinding(data: JSONObject) {
-        if (data.optString("keycode") in REMOVED_BINDINGS) data.put("keycode", "UNKNOWN")
+        for (field in listOf("keycode", "upKeycode", "downKeycode", "leftKeycode", "rightKeycode"))
+            if (data.optString(field) in REMOVED_BINDINGS) data.put(field, "UNKNOWN")
     }
 
     companion object {
@@ -172,10 +172,12 @@ internal class MobileControlsSettings(val userData: File) {
         fun boundedJson(profile: JSONObject): String = profile.toString().also {
             require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "The touch profile exceeds 2 MiB." }
         }
-        private val SUPPORTED_TYPES = setOf("joystick", "button", "radialmenu", "touchpad")
-        private val SUPPORTED_KINDS = SUPPORTED_TYPES + setOf("0", "1", "2", "4")
+        private val SUPPORTED_TYPES = setOf(
+            "joystick", "button", "radialmenu", "touchpad", "dpad", "mousewheel", "text",
+        )
+        private val SUPPORTED_KINDS = SUPPORTED_TYPES + setOf("0", "1", "2", "3", "4", "5", "6")
         private val RETIRED_ACTIONS = setOf("36", "TogglePointerMode")
-        private val REMOVED_BINDINGS = setOf("SPECIAL_TOUCHPAD_RIGHT_BUTTON", "ACTION_TogglePointerMode")
+        private val REMOVED_BINDINGS = setOf("ACTION_TogglePointerMode")
         private val CONTROL_FIELDS = setOf(
             "ControlLayout", "ActiveCustomPresetIndex", "CustomPresets", "EditedSimple", "EditedAdvanced", "ControlScale",
             "LeftStickOffsetX", "LeftStickOffsetY", "RightStickOffsetX", "RightStickOffsetY",

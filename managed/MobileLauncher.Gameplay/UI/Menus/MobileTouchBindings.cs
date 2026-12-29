@@ -19,6 +19,7 @@ public partial class MobileMenuSystem
 			var data = control.Launcher.Data;
 			string code = slot < 0 ? control.Launcher.String("keycode", "UNKNOWN")
 				: control.Launcher.Type == "joystick" ? data["joystickKeys"]?.ElementAtOrDefault(slot)?.ToString()
+				: control.Launcher.Type == "dpad" && slot < 4 ? control.Launcher.String(LauncherControlBindings.DPadFields[slot], "UNKNOWN")
 				: data["sectors"]?.ElementAtOrDefault(slot)?["keycode"]?.ToString();
 			code ??= "UNKNOWN";
 			if (code.StartsWith("ACTION_", StringComparison.Ordinal) && Enum.TryParse(code[7..], out MobileControlAction bound)) return (bound, "");
@@ -110,6 +111,8 @@ public partial class MobileMenuSystem
 			string code = PropertyKey(action, key);
 			if (selectedRadialSlot >= 0 && selected.Launcher.Type == "joystick")
 				data["joystickKeys"][selectedRadialSlot] = code;
+			else if (selectedRadialSlot is >= 0 and < 4 && selected.Launcher.Type == "dpad")
+				data[LauncherControlBindings.DPadFields[selectedRadialSlot]] = code;
 			else if (selectedRadialSlot >= 0 && selected.Launcher.Type == "radialmenu")
 				data["sectors"][selectedRadialSlot]["keycode"] = code;
 			else {

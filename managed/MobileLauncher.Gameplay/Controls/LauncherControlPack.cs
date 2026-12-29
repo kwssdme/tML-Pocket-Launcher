@@ -38,7 +38,15 @@ internal sealed class LauncherControlPack
 		string folder = Directory.Exists(path) ? path : Path.GetDirectoryName(Path.GetFullPath(path));
 		string layout = Directory.Exists(path) ? Path.Combine(path, "layout.json") : path;
 		string manifest = Path.Combine(folder, "manifest.json");
-		return Parse(ReadBounded(layout, 2_000_000), File.Exists(manifest) ? ReadBounded(manifest, 1_000_000) : null);
+		byte[] ReadAsset(string relative)
+		{
+			string full = Path.GetFullPath(Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar)));
+			if (!full.StartsWith(Path.GetFullPath(folder) + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+				|| new FileInfo(full).Length > MaxTextureBytes)
+				throw new InvalidDataException(MobileControlsText.Get("PackInvalidPath"));
+			return ReadBounded(full, MaxTextureBytes);
+		}
+		return Parse(ReadBounded(layout, 2_000_000), File.Exists(manifest) ? ReadBounded(manifest, 1_000_000) : null, ReadAsset);
 	}
 
 	internal static JObject Json(byte[] bytes)
@@ -81,7 +89,13 @@ internal sealed class LauncherControlPack
 		foreach (JToken token in controls) {
 			if (token is not JObject raw) throw new InvalidDataException(MobileControlsText.Get("PackInvalidControl"));
 			var data = (JObject)raw.DeepClone();
-			if (data.Value<string>("type") is "dpad" or "mousewheel" or "text") continue;
+			// No virtual gamepad output exists; skip those controls like the
+			// launcher importer instead of rejecting the whole pack.
+			if (!MobileLauncherControl.SupportsMode(data)
+				|| LauncherControlBindings.ControlKeys(data).Any(LauncherControlBindings.RemovedBinding)) {
+				pack.Warnings.Add((data.Value<string>("name") ?? data.Value<string>("type")) + ": GAMEPAD");
+				continue;
+			}
 			string customTexture = data["CustomTexture"]?.Type == JTokenType.String ? data.Value<string>("CustomTexture") : null;
 			data.Remove("CustomTexture");
 			MobileLauncherControl.Validate(data);
@@ -94,20 +108,39 @@ internal sealed class LauncherControlPack
 				JoystickRole = MobileJoystickRole.Unbound, Multitouch = data.Value<bool?>("multitouch") ?? true,
 				CustomTexture = customTexture, Launcher = new MobileLauncherControl { Data = data }
 			};
-			// Validation removes the source reference; only retain artwork resolved inside the archive.
-			if (readAsset != null && raw["texture"] is JToken reference && reference.Type == JTokenType.String
-				&& embeddedTextureChars < MaxEmbeddedTextureChars) {
+			// Validation removes the source reference; only retain artwork resolved inside the pack.
+			// RAL texture slots: button normal/pressed/toggled, joystick background
+			// (+pressed), background for touchpad/mousewheel/text, radial center.
+			string ResolveTexture(JToken reference)
+			{
+				if (readAsset == null || reference?.Type != JTokenType.String
+					|| embeddedTextureChars >= MaxEmbeddedTextureChars) return null;
 				string name = reference.Value<string>();
-				if (!textures.TryGetValue(name, out string texture))
-					textures[name] = texture = ReadTexture(reference, readAsset);
-				if (texture != null && texture.Length <= MaxEmbeddedTextureChars - embeddedTextureChars) {
-					control.CustomTexture = texture;
-					embeddedTextureChars += texture.Length;
+				if (!textures.TryGetValue(name, out string texture)) {
+					string path = name.Replace('\\', '/');
+					if (!path.StartsWith("assets/", StringComparison.OrdinalIgnoreCase)) path = "assets/" + path;
+					textures[name] = texture = ReadTexture(path, readAsset);
 				}
+				if (texture == null || texture.Length > MaxEmbeddedTextureChars - embeddedTextureChars) return null;
+				embeddedTextureChars += texture.Length;
+				return texture;
+			}
+			if (raw["texture"] is JToken reference && reference.Type == JTokenType.String)
+				control.CustomTexture = ResolveTexture(reference) ?? control.CustomTexture;
+			else if (raw["texture"] is JObject slots) {
+				JToken Slot(params string[] names)
+				{
+					foreach (string slot in names)
+						if (slots[slot] is JObject config && config.Value<bool?>("enabled") == true)
+							return config["path"];
+					return null;
+				}
+				control.CustomTexture = ResolveTexture(Slot("normal", "background", "centerBackground")) ?? control.CustomTexture;
+				control.PressedCustomTexture = ResolveTexture(Slot("pressed", "backgroundPressed"));
+				control.ToggledCustomTexture = ResolveTexture(Slot("toggled"));
 			}
 			foreach (string key in LauncherControlBindings.ControlKeys(data).Distinct())
 				if (!LauncherControlBindings.Supported(key)) pack.Warnings.Add(control.Launcher.String("name") + ": " + key);
-			if (control.Launcher.Flag("isPassThrough")) pack.Warnings.Add(control.Launcher.String("name") + ": " + MobileSettingsCatalog.Text("PackPassThroughWarning"));
 			pack.Preset.Controls.Add(control);
 		}
 		MobileCustomControls.Validate(pack.Preset);

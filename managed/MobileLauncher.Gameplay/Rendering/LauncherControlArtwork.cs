@@ -357,8 +357,10 @@ internal static class LauncherControlArtwork
 		bool showLockedTarget = data.Type == "button" && MobileJoystickInput.TargetLockEnabled
 			&& (button.Action == MobileControlAction.TargetLockToggle || data.String("keycode") is "ACTION_TargetLockToggle" or "TRIGGER_LockOn");
 		if (DrawGameButton(batch, button, color, selected || held || toggled)) return;
+		string stateTexture = toggled && button.ToggledCustomTexture != null ? button.ToggledCustomTexture
+			: held && button.PressedCustomTexture != null ? button.PressedCustomTexture : button.CustomTexture;
 		bool custom = !showLockedTarget && !data.Flag("paintOverTexture")
-			&& CustomControlTextures.Draw(batch, button.CustomTexture, center, dimensions, TextureTint(data, held || toggled ? Color.White : color), rotation);
+			&& CustomControlTextures.Draw(batch, stateTexture, center, dimensions, TextureTint(data, held || toggled ? Color.White : color), rotation);
 		if (!custom && data.GameSurface && data.Type == "radialmenu")
 			MobileControlArtwork.DrawButton(batch, MobileControlAction.RadialMenu, center, Math.Min(dimensions.X, dimensions.Y) / 2, ArtworkTint(data, color), textureName: button.CustomControl?.TextureName);
 		else if (!custom && data.Type != "joystick")
@@ -401,7 +403,10 @@ internal static class LauncherControlArtwork
 		}
 		if (selected && data.Type == "radialmenu")
 			DrawExpandedMenu(batch, button, color, RadialPose.Expanded);
-		string text = data.Type == "button" && !mouseBinding && !dashBinding && !wheelAction.HasValue && !showLockedTarget ? data.String("name") : "";
+		if (!custom && data.Type == "dpad") DrawDPadGrid(batch, button, data, gesture, color);
+		if (!custom && data.Type == "mousewheel") DrawMouseWheelGlyphs(batch, data, center, dimensions, rotation, color);
+		string text = data.Type == "text" ? data.String("displayText")
+			: data.Type == "button" && !mouseBinding && !dashBinding && !wheelAction.HasValue && !showLockedTarget ? data.String("name") : "";
 		if (!hideLabel && !custom && !string.IsNullOrWhiteSpace(text)) {
 			var ink = RalControlStyle.Paint(ColorValue(data.Data, "textColor", 0xFFFFFFFF), data.Number("textOpacity", .9f)) * (color.A / 255f);
 			if (data.String("keycode").StartsWith(MobileKeyboardBindings.LauncherPrefix, StringComparison.Ordinal))
@@ -409,6 +414,55 @@ internal static class LauncherControlArtwork
 			else Label(batch, text, center, dimensions * .8f, ink);
 		}
 	}
+	// RAL draws a 3x3 grid and highlights the active cell with activeColor.
+	private static void DrawDPadGrid(SpriteBatch batch, MobileControlButton button, MobileLauncherControl data,
+		MobileJoystickInput.LauncherGesture gesture, Color color)
+	{
+		Vector2 dimensions = button.Dimensions;
+		float rotation = MathHelper.ToRadians(data.Number("rotation"));
+		Vector2 Rotate(Vector2 local) => button.Center + Vector2.Transform(local, Matrix.CreateRotationZ(rotation));
+		var pixel = TextureAssets.MagicPixel.Value;
+		void Quad(Vector2 localCenter, Vector2 size, Color tint)
+			=> batch.Draw(pixel, Rotate(localCenter), new Rectangle(0, 0, 1, 1), tint, rotation,
+				new Vector2(.5f), size, SpriteEffects.None, 0);
+		int mask = gesture?.DPadMask ?? 0;
+		if (mask != 0) {
+			int column = (mask & 2) != 0 ? 2 : (mask & 8) != 0 ? 0 : 1;
+			int row = (mask & 4) != 0 ? 2 : (mask & 1) != 0 ? 0 : 1;
+			Color active = ColorValue(data.Data, "activeColor", 0xCCFFFFFF);
+			Quad(new Vector2((column - 1) * dimensions.X / 3, (row - 1) * dimensions.Y / 3),
+				dimensions / 3, RalControlStyle.Paint(active, Math.Max(data.Number("opacity", .35f), 100 / 255f)) * (color.A / 255f));
+		}
+		float strokeWidth = Math.Max(1f, data.Number("strokeWidth", 1.5f));
+		Color line = RalControlStyle.Paint(ColorValue(data.Data, "strokeColor", 0xFFAAAAAA),
+			data.Number("borderOpacity", .5f)) * (color.A / 255f);
+		for (int i = -1; i <= 1; i += 2) {
+			Quad(new Vector2(i * dimensions.X / 6, 0), new Vector2(strokeWidth, dimensions.Y), line);
+			Quad(new Vector2(0, i * dimensions.Y / 6), new Vector2(dimensions.X, strokeWidth), line);
+		}
+		if (data.Flag("showLabels")) {
+			Color ink = RalControlStyle.Paint(ColorValue(data.Data, "textColor", 0xFFFFFFFF),
+				data.Number("textOpacity", .9f)) * (color.A / 255f);
+			string[] labels = { "^", ">", "v", "<" };
+			Vector2[] spots = { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
+			for (int i = 0; i < 4; i++)
+				Label(batch, labels[i], Rotate(spots[i] * dimensions / 3), dimensions / 3, ink);
+		}
+	}
+
+	private static void DrawMouseWheelGlyphs(SpriteBatch batch, MobileLauncherControl data, Vector2 center,
+		Vector2 dimensions, float rotation, Color color)
+	{
+		bool horizontal = data.String("orientation", "VERTICAL") == "HORIZONTAL";
+		Vector2 axis = Vector2.Transform(horizontal ? Vector2.UnitX : Vector2.UnitY,
+			Matrix.CreateRotationZ(MathHelper.ToRadians(rotation)));
+		float size = Math.Min(dimensions.X, dimensions.Y) * .55f;
+		float reach = (horizontal ? dimensions.X : dimensions.Y) * .26f;
+		// Up/left scrolls up in RAL, matching the wheel-up glyph placement.
+		MobileControlArtwork.DrawActionIcon(batch, MobileControlAction.PreviousHotbarSlot, center - axis * reach, size, color);
+		MobileControlArtwork.DrawActionIcon(batch, MobileControlAction.NextHotbarSlot, center + axis * reach, size, color);
+	}
+
 	// Draw after the other HUD controls so the expanded menu stays above
 	// neighboring buttons. The editor requests a stationary expanded pose.
 	internal static void DrawExpandedMenu(SpriteBatch batch, MobileControlButton button, Color color, RadialPose pose)
